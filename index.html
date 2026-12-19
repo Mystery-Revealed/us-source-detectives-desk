@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Source Detective's Desk</title>
+<style>
+  :root {
+    --navy: #1B2A4A; --navy2: #10203C; --paper: #F5F7FA; --white: #FFFFFF;
+    --steel: #2E74B5; --steel-text: #24609A; --crimson: #B23A48; --gold: #C9A227; --green: #2F7D4F;
+    --ink: #22283A; --slate: #5B6770; --line: #C9D3E2; --mist: #E9F1F8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-size: 17px; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Segoe UI", Verdana, system-ui, -apple-system, Arial, sans-serif;
+    background: var(--paper); color: var(--ink); line-height: 1.5;
+    display: flex; flex-direction: column; min-height: 100vh;
+    overflow-wrap: break-word;
+  }
+  h1, h2, h3, .display { font-family: Georgia, "Times New Roman", serif; }
+  button { font-family: inherit; cursor: pointer; color: inherit; }
+  button:focus-visible, a:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  img, svg { max-width: 100%; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .btn { border: none; border-radius: 10px; padding: 12px 22px; font-size: 17px; font-weight: 700; min-height: 48px; }
+  .btn.primary { background: var(--navy); color: #fff; }
+  .btn.primary:hover { background: var(--navy2); }
+  .btn.secondary { background: #fff; color: var(--steel-text); border: 2px solid var(--steel); }
+  .btn.secondary:hover { background: var(--mist); }
+  .btn.big { font-size: 20px; padding: 15px 32px; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 12px 14px 26px; width: 100%; }
+
+  /* ---- title ---- */
+  #screen-title { text-align: center; padding: 20px 16px 30px; max-width: 820px; margin: 0 auto; }
+  .hero-wrap { border-radius: 14px; overflow: hidden; box-shadow: 0 6px 24px rgba(16,32,60,0.25); background: linear-gradient(135deg, var(--navy), var(--navy2)); }
+  .hero-wrap svg { display: block; width: 100%; height: auto; }
+  .hero-wrap .hero-img { display: none; width: 100%; height: auto; }
+  .hero-wrap.has-img .hero-img { display: block; }
+  .hero-wrap.has-img svg { display: none; }
+  #screen-title h1 { font-size: 30px; color: var(--navy); margin-top: 20px; line-height: 1.2; }
+  .subtitle { font-size: 19px; color: var(--steel-text); margin-top: 6px; }
+  .intro-blurb { font-size: 18.5px; max-width: 640px; margin: 16px auto 0; }
+  #startBtn { margin-top: 24px; }
+
+  /* ---- header ---- */
+  .app-head {
+    background: linear-gradient(135deg, var(--navy), var(--navy2)); color: #fff; border-radius: 14px;
+    padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .app-head h1 { font-size: 20px; font-weight: 700; }
+  .app-head .head-sub { font-size: 16px; color: #C7D3E8; margin-top: 2px; }
+  .head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill-btn {
+    background: rgba(255,255,255,0.14); color: #fff; border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 999px; padding: 10px 18px; font-size: 15.5px; font-weight: 700; min-height: 44px;
+  }
+  .pill-btn:hover { background: rgba(255,255,255,0.26); }
+  .counter { background: rgba(255,255,255,0.14); border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 700; }
+  .counter .star { color: #E0BE4A; }
+
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 3px 16px rgba(16,32,60,0.13); padding: 18px; }
+  .callout-gold { background: #FBF6E3; border: 2px solid var(--gold); border-radius: 12px; padding: 10px 14px; font-size: 16.5px; color: var(--navy); }
+  .callout-gold b.tag { display: block; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; color: #7a5c14; margin-bottom: 2px; }
+  .callout-blue { background: var(--mist); border-left: 6px solid var(--steel); border-radius: 10px; padding: 12px 16px; font-size: 16.5px; }
+  .callout-red { background: #FBF2F3; border-left: 6px solid var(--crimson); border-radius: 10px; padding: 12px 16px; font-size: 16.5px; }
+  .muted { color: var(--slate); font-size: 16px; }
+
+  /* ---- terms ---- */
+  .term-btn { background: none; border: none; color: #24609A; font: inherit; font-weight: 700; text-decoration: underline dotted 2px; text-underline-offset: 3px; padding: 0; min-height: 0; }
+  .term-def { display: none; background: var(--mist); border-radius: 8px; font-size: 16px; color: var(--navy); padding: 7px 10px; margin: 4px 0 6px; }
+  .term-def.show { display: block; }
+
+  /* ---- overlays ---- */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(16,20,32,0.72); align-items: flex-start; justify-content: center; padding: 24px 14px; overflow-y: auto; z-index: 50; }
+  .overlay.show { display: flex; }
+  .overlay-card { background: #fff; border-radius: 16px; max-width: 760px; width: 100%; padding: 22px 22px 26px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); position: relative; }
+  .overlay-close { position: absolute; top: 12px; right: 12px; background: #EEF1F6; border: none; color: var(--navy); width: 44px; height: 44px; border-radius: 50%; font-size: 20px; font-weight: 700; }
+  .overlay-close:hover { background: #DCE3EE; }
+  .overlay-title { font-size: 24px; color: var(--navy); margin-bottom: 6px; padding-right: 48px; line-height: 1.25; }
+  .overlay-intro { font-size: 17px; color: var(--slate); margin-bottom: 16px; }
+
+  /* ---- quiz ---- */
+  .q-progress { font-size: 16px; color: var(--slate); font-weight: 700; margin-bottom: 6px; }
+  .q-text { font-size: 19px; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+  .opt-list { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn { background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 13px 16px; font-size: 17px; text-align: left; min-height: 50px; color: var(--ink); }
+  .opt-btn:hover:not(:disabled) { border-color: var(--steel); background: #F3F8FC; }
+  .opt-btn.wrong { border-color: var(--crimson); background: #FBF2F3; }
+  .opt-btn.right { border-color: var(--green); background: #EEF7F1; }
+  .opt-btn:disabled { opacity: 0.8; cursor: default; }
+  .q-feedback { margin-top: 14px; font-size: 16.5px; border-radius: 10px; padding: 12px 14px; display: none; }
+  .q-feedback.retry { background: #FFF5E4; color: #7a5c14; display: block; }
+  .q-feedback.reveal { background: #EEF7F1; color: #1e5734; display: block; }
+  .q-feedback.reveal strong { color: var(--green); }
+  .q-next { margin-top: 16px; text-align: right; display: none; }
+  .quiz-done { text-align: center; display: none; }
+  .quiz-done h3 { font-size: 22px; color: var(--navy); margin-bottom: 10px; }
+  .stars { font-size: 30px; color: var(--gold); letter-spacing: 4px; margin: 8px 0 12px; }
+
+  footer { text-align: center; font-size: 16px; color: var(--slate); padding: 16px 14px 22px; }
+
+  @keyframes tickIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .shake { animation: shake 0.35s ease; }
+  .fade-in { animation: tickIn 0.35s ease; }
+
+  @media (max-width: 680px) {
+    #screen-title h1 { font-size: 25px; }
+    .app-head h1 { font-size: 18px; }
+    .overlay-card { padding: 18px 16px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .match-col { display: flex; flex-direction: column; gap: 8px; }
+  .match-btn.picked { border-color: var(--steel); background: var(--mist); box-shadow: 0 0 0 2px var(--steel); }
+  @media (max-width: 520px) { .match-grid { grid-template-columns: 1fr; } }
+
+  .stage { max-width: 1060px; margin: 0 auto; }
+  .desk { background: var(--navy); border-radius: 14px; padding: 12px; box-shadow: 0 3px 16px rgba(16,32,60,.2); }
+  .items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ev { background: #fff; border: 3px solid #C7D3E8; border-radius: 10px; min-height: 108px; padding: 8px 10px; text-align: left; font-size: 15px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .ev .ico { font-size: 28px; line-height: 1; }
+  .ev b { font-size: 15px; color: var(--navy); line-height: 1.2; }
+  .ev.sel { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+  .ev.filed { border-color: var(--green); background: #F2F9F4; }
+  .ev .tagline { font-size: 11.5px; font-weight: 800; letter-spacing: .5px; color: var(--green); }
+  .ev.drop { outline: 4px dashed var(--gold); outline-offset: 2px; }
+  .lamp { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bulb { font-weight: 800; color: #fff; background: rgba(255,255,255,.12); border-radius: 999px; padding: 4px 14px; font-size: 15px; }
+  .bulb b { color: #E0BE4A; }
+  .lens { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; border: 2px dashed var(--gold); border-radius: 12px; padding: 4px 14px; font-weight: 700; color: var(--gold); background: rgba(255,255,255,.06); cursor: grab; touch-action: none; user-select: none; }
+  .ghost { position: fixed; z-index: 100; pointer-events: none; font-size: 40px; }
+  .detail { background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+  .detail h2 { font-family: Georgia, serif; color: var(--navy); font-size: 22px; margin-bottom: 8px; }
+  .q3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .q3 > div { border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 100px; }
+  .q3 .lab { font-size: 12.5px; font-weight: 800; letter-spacing: .6px; color: var(--steel-text); display: block; margin-bottom: 4px; }
+  .q3 button.rev { min-height: 44px; width: 100%; border: 2px solid var(--steel); background: #fff; border-radius: 8px; font-weight: 700; color: var(--steel-text); font-size: 15px; }
+  .q3 button.rev:disabled { color: #98A2B3; border-color: var(--line); background: #F1F4F8; }
+  .q3 .val { font-size: 16.5px; }
+  .drawers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .drawer { min-height: 64px; border: none; border-radius: 12px; background: var(--steel); color: #fff; font-size: 18px; font-weight: 800; padding: 8px 12px; }
+  .drawer small { display: block; font-weight: 400; font-size: 13px; opacity: .9; }
+  .drawer:disabled { background: #98A2B3; cursor: not-allowed; }
+  .coach { margin-top: 8px; padding: 10px 12px; border-radius: 10px; font-size: 17px; }
+  .coach.no { background: #FBF1F2; border-left: 6px solid var(--crimson); } .coach.ok { background: #EEF7F1; border-left: 6px solid var(--green); }
+  .seal { display: inline-block; font-weight: 900; letter-spacing: .6px; font-size: 13px; color: #3A2D00; background: var(--gold); border-radius: 999px; padding: 4px 14px; margin-right: 6px; box-shadow: inset 0 0 0 2px #fff; transform: rotate(-3deg); }
+  .jam { animation: jam .35s; } @keyframes jam { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { .jam { animation: none; } }
+  .board { margin-top: 14px; background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 3px 16px rgba(16,32,60,.13); }
+  .board h2 { font-family: Georgia, serif; color: var(--navy); font-size: 22px; margin-bottom: 6px; }
+  .board svg { width: 100%; height: auto; display: block; background: #F1F6FB; border-radius: 10px; }
+  .strings li { margin: 6px 0; font-size: 16.5px; }
+  .stamp-row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .stamp-row button { flex: 1 1 200px; min-height: 52px; border: 2px solid var(--steel); background: #fff; border-radius: 10px; font-weight: 800; font-size: 16px; color: var(--navy); }
+  .case { border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+  .case .src { font-weight: 800; color: var(--navy); } .case .qq { font-family: Georgia, serif; font-style: italic; margin: 4px 0; font-size: 18px; }
+  @media (max-width: 760px) {
+    .items { grid-template-columns: 1fr 1fr; }
+    .q3 { grid-template-columns: 1fr; } .q3 > div { min-height: 0; }
+    .drawers { position: sticky; bottom: 6px; z-index: 6; } .stage { padding-bottom: 8px; }
+    .lens { display: none; }
+  }
+</style>
+</head>
+<body>
+<main id="main">
+
+<section id="screen-title" class="screen active">
+  <div class="hero-wrap">
+    <img class="hero-img" src="assets/hero.jpg" alt="A dark wooden desk seen from above, with a magnifying glass, an old letter, a faded photograph, a leather diary, a quill and a glowing lantern." width="1600" height="900" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">
+    <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A detective's desk seen from above with a magnifying glass, papers, and photographs.">
+      <rect width="640" height="300" fill="#10203C"/>
+      <g transform="rotate(-6 200 150)"><rect x="90" y="80" width="140" height="170" rx="4" fill="#fff"/><g stroke="#9AA6B2" stroke-width="3"><line x1="106" y1="110" x2="214" y2="110"/><line x1="106" y1="130" x2="200" y2="130"/><line x1="106" y1="150" x2="214" y2="150"/><line x1="106" y1="170" x2="190" y2="170"/></g></g>
+      <g transform="rotate(8 340 150)"><rect x="270" y="90" width="120" height="100" fill="#E9F1F8"/><rect x="282" y="102" width="96" height="62" fill="#5F7A99"/><circle cx="310" cy="124" r="10" fill="#C7D3E8"/></g>
+      <circle cx="470" cy="130" r="58" fill="none" stroke="#C9A227" stroke-width="10"/><circle cx="470" cy="130" r="48" fill="#9DBEE0" opacity=".35"/><line x1="512" y1="172" x2="560" y2="230" stroke="#C9A227" stroke-width="14" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1>The Source Detective's Desk</h1>
+  <p class="subtitle">Who made it? When? Why?</p>
+  <p class="intro-blurb">Eight pieces of evidence are on your desk. Use the detective's three questions, then file each one as a <b>primary</b> or <b>secondary</b> source. You must ask <b>who made it</b> first.</p>
+  <button class="btn primary big" id="startBtn" type="button">Open the Case</button>
+</section>
+
+<section id="screen-main" class="screen">
+  <div class="wrap"><div class="stage">
+    <div class="app-head">
+      <div><h1>The Source Detective's Desk</h1><div class="head-sub">Tap a piece of evidence. Ask the three questions. File it.</div></div>
+      <div class="head-actions"><span class="counter" aria-live="polite"><span class="star">★</span> <span id="cnt">0</span> of 8 filed</span></div>
+    </div>
+    <div class="desk">
+      <div class="lamp" style="margin-bottom:10px"><span class="bulb">Filed: <b id="cnt2">0</b> of 8</span><span class="lens" id="lens" aria-hidden="true">🔍 Drag the magnifier onto a card</span></div>
+      <div class="items" id="items"></div>
+    </div>
+    <div class="detail" id="detail"></div>
+    <div class="drawers" id="drawers">
+      <button class="drawer" id="dP" type="button" disabled>PRIMARY drawer<small>Made by someone there, at the time</small></button>
+      <button class="drawer" id="dS" type="button" disabled>SECONDARY drawer<small>Made later, from other sources</small></button>
+    </div>
+    <div id="after"></div>
+  </div></div>
+</section>
+
+<div class="overlay" id="bonusOverlay" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <div class="overlay-card"><button class="overlay-close" type="button" aria-label="Close">✕</button><h2 class="overlay-title" id="bTitle">The Bonus Drawer: useful for THIS question?</h2><p class="overlay-intro">Even a biased or late source can be good evidence for the right question. Stamp each case.</p><div id="bBody"></div></div>
+</div>
+<div class="overlay" id="quizOverlay" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+  <div class="overlay-card"><button class="overlay-close" type="button" aria-label="Close">✕</button><h2 class="overlay-title" id="qTitle">Case Closed: check</h2><p class="overlay-intro">New sources. Practice only. Nothing is saved or sent.</p><div id="quizRoot"></div></div>
+</div>
+
+</main>
+<footer>Made for 8th Grade U.S. History · TEKS 8.29A, 8.29D, 8.29F, 8.30A</footer>
+
+<script>
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function el(tag, attrs, html) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* [term] markup -> tap-for-plain-words buttons. TERMS must be defined by each app. */
+function termDefs() { return (typeof TERMS !== 'undefined') ? TERMS : (window.TERMS || {}); }
+function findTerm(key) {
+  const T = termDefs(); if (T[key]) return key;
+  const k = String(key).trim().toLowerCase();
+  for (const n in T) if (n.toLowerCase() === k) return n;
+  return null;
+}
+function termify(text) {
+  if (!text) return '';
+  return String(text).replace(/\[([^\]]+)\]/g, (m, key) => {
+    const name = findTerm(key);
+    if (!name) return key;
+    return '<button type="button" class="term-btn" aria-expanded="false" data-term="' + esc(name) + '">' + esc(key) + '</button>';
+  });
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('.term-btn');
+  if (!t) return;
+  const key = t.getAttribute('data-term');
+  let def = t.nextElementSibling;
+  if (!def || !def.classList || !def.classList.contains('term-def')) {
+    def = document.createElement('span');
+    def.className = 'term-def';
+    def.innerHTML = '<strong>' + esc(key) + '</strong> — ' + esc(TERMS[key]);
+    let anchor = t; const nx = t.nextSibling;
+    if (nx && nx.nodeType === 3) { const pm = nx.nodeValue.match(/^[,.;:!?)\]"\u201D\u2019']+/); if (pm) { nx.splitText(pm[0].length); anchor = nx; } }
+    anchor.parentNode.insertBefore(def, anchor.nextSibling);
+  }
+  const showing = def.classList.toggle('show');
+  t.setAttribute('aria-expanded', String(showing));
+});
+
+/* overlays (modal dialogs) */
+const overlayStack = [];
+function openOverlay(id) {
+  const o = $(id);
+  o._opener = document.activeElement;
+  o.classList.add('show');
+  overlayStack.push(o);
+  const c = o.querySelector('.overlay-close');
+  if (c) c.focus();
+  const card = o.querySelector('.overlay-card'); if (card) card.scrollTop = 0;
+  o.scrollTop = 0;
+}
+function closeOverlay(id) {
+  const o = typeof id === 'string' ? $(id) : id;
+  if (!o || !o.classList.contains('show')) return;
+  o.classList.remove('show');
+  const i = overlayStack.indexOf(o); if (i >= 0) overlayStack.splice(i, 1);
+  if (o._opener && o._opener.focus) { try { o._opener.focus(); } catch (e) {} }
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && overlayStack.length) closeOverlay(overlayStack[overlayStack.length - 1]);
+  if (e.key === 'Tab' && overlayStack.length) {
+    const o = overlayStack[overlayStack.length - 1];
+    const f = o.querySelectorAll('button:not([disabled]), [tabindex="0"], input, a[href]');
+    const vis = Array.prototype.filter.call(f, (n) => n.offsetParent !== null);
+    if (!vis.length) return;
+    const first = vis[0], last = vis[vis.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!o.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  }
+});
+function wireOverlay(id) {
+  const o = $(id);
+  const x = o.querySelector('.overlay-close');
+  if (x) x.addEventListener('click', () => closeOverlay(o));
+  o.addEventListener('click', (e) => { if (e.target === o) closeOverlay(o); });
+}
+
+/* Generic multiple-choice quiz (ungraded; first try counts for stars, nothing stored).
+   items: [{prompt, options:[...], answerIndex, why, retry?}] */
+function runQuiz(root, items, opts) {
+  opts = opts || {};
+  const retryLine = opts.retryLine || 'Not quite. Look again and give it one more try.';
+  const revealPrefix = opts.revealPrefix || 'The answer:';
+  const order = opts.keepOrder ? items.slice() : shuffle(items);
+  let qi = 0, firstTry = 0, retried = false;
+  root.innerHTML =
+    '<div class="quiz-main"><div class="q-progress" aria-live="polite"></div><div class="q-text"></div><div class="opt-list"></div>' +
+    '<div class="q-feedback" role="status"></div><div class="q-next"><button type="button" class="btn primary">Next →</button></div></div>' +
+    '<div class="quiz-done"><h3></h3><div class="stars" aria-hidden="true"></div><p class="done-msg" style="font-size:17px;margin-bottom:16px"></p><button type="button" class="btn primary again">Play again</button></div>';
+  const main = root.querySelector('.quiz-main'), done = root.querySelector('.quiz-done');
+  const prog = root.querySelector('.q-progress'), qt = root.querySelector('.q-text'), ol = root.querySelector('.opt-list');
+  const fb = root.querySelector('.q-feedback'), nextWrap = root.querySelector('.q-next'), nextBtn = nextWrap.querySelector('button');
+  function show() {
+    const it = order[qi]; retried = false;
+    main.style.display = 'block'; done.style.display = 'none';
+    prog.textContent = 'Question ' + (qi + 1) + ' of ' + order.length;
+    qt.innerHTML = termify(it.prompt);
+    ol.innerHTML = '';
+    const idxs = shuffle(it.options.map((_, i) => i));
+    idxs.forEach((oi) => {
+      const b = el('button', { class: 'opt-btn', type: 'button' }); b.innerHTML = termify(it.options[oi]);
+      b.addEventListener('click', (ev) => { if (ev.target.closest('.term-btn')) return; answer(oi, b, it); });
+      b.dataset.oi = oi; ol.appendChild(b);
+    });
+    fb.className = 'q-feedback'; fb.innerHTML = ''; nextWrap.style.display = 'none';
+    nextBtn.textContent = qi === order.length - 1 ? 'Finish' : 'Next →';
+  }
+  function answer(oi, btn, it) {
+    const bs = ol.querySelectorAll('.opt-btn');
+    if (oi === it.answerIndex) {
+      btn.classList.add('right'); bs.forEach((b) => b.disabled = true);
+      if (!retried) firstTry++;
+      fb.className = 'q-feedback reveal'; fb.innerHTML = '<strong>Yes!</strong> ' + termify(it.why);
+      nextWrap.style.display = 'block'; nextBtn.focus(); return;
+    }
+    btn.classList.add('wrong'); btn.disabled = true; btn.classList.add('shake');
+    if (!retried) { retried = true; fb.className = 'q-feedback retry'; fb.textContent = it.retry || retryLine; return; }
+    bs.forEach((b) => { b.disabled = true; if (+b.dataset.oi === it.answerIndex) b.classList.add('right'); });
+    fb.className = 'q-feedback reveal';
+    fb.innerHTML = '<strong>' + esc(revealPrefix) + '</strong> ' + esc(it.options[it.answerIndex]) + '. ' + termify(it.why);
+    nextWrap.style.display = 'block'; nextBtn.focus();
+  }
+  nextBtn.addEventListener('click', () => { qi++; if (qi >= order.length) finish(); else show(); });
+  function finish() {
+    main.style.display = 'none'; done.style.display = 'block';
+    done.querySelector('h3').textContent = opts.doneTitle || 'Nice work!';
+    const n = order.length, st = Math.round(firstTry / n * 5);
+    done.querySelector('.stars').textContent = '★'.repeat(st) + '☆'.repeat(5 - st);
+    done.querySelector('.done-msg').textContent = firstTry + ' of ' + n + ' right on the first try. ' + (opts.doneMsg || 'This is just for practice. Nothing is saved or sent.');
+    done.querySelector('.again').focus();
+  }
+  done.querySelector('.again').addEventListener('click', () => { qi = 0; firstTry = 0; show(); });
+  show();
+  return { restart: () => { qi = 0; firstTry = 0; show(); } };
+}
+
+/* Tap-to-match: pick a term on the left, then its partner on the right. */
+function runMatch(root, pairs, opts) {
+  opts = opts || {};
+  const L = pairs.map((p, i) => ({ i, text: p.left })), R = shuffle(pairs.map((p, i) => ({ i, text: p.right })));
+  let sel = null, matched = 0, misses = 0;
+  root.innerHTML = '<p class="muted" style="margin-bottom:10px">' + esc(opts.help || 'Tap one on the left. Then tap its match on the right.') + '</p>' +
+    '<div class="match-grid"><div class="match-col ml"></div><div class="match-col mr"></div></div><div class="q-feedback" role="status"></div>';
+  const ml = root.querySelector('.ml'), mr = root.querySelector('.mr'), fb = root.querySelector('.q-feedback');
+  function mk(o, side) { const b = el('button', { class: 'opt-btn match-btn', type: 'button' }); b.innerHTML = termify(o.text); b.dataset.i = o.i; b.dataset.side = side; return b; }
+  L.forEach((o) => ml.appendChild(mk(o, 'l'))); R.forEach((o) => mr.appendChild(mk(o, 'r')));
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('.match-btn'); if (!b || b.disabled || e.target.closest('.term-btn')) return;
+    if (b.dataset.side === 'l') {
+      ml.querySelectorAll('.match-btn').forEach((x) => x.classList.remove('picked'));
+      b.classList.add('picked'); sel = b; fb.className = 'q-feedback'; return;
+    }
+    if (!sel) { fb.className = 'q-feedback retry'; fb.textContent = 'Pick one on the left first.'; return; }
+    if (sel.dataset.i === b.dataset.i) {
+      sel.classList.remove('picked'); sel.classList.add('right'); b.classList.add('right'); sel.disabled = true; b.disabled = true;
+      matched++; const p = pairs[+b.dataset.i];
+      fb.className = 'q-feedback reveal'; fb.innerHTML = '<strong>Match!</strong> ' + termify(p.why || '');
+      sel = null;
+      if (matched === pairs.length) { fb.innerHTML += '<br><strong>All matched</strong> with ' + misses + (misses === 1 ? ' miss.' : ' misses.') + ' Nothing is saved.'; if (opts.onDone) opts.onDone(); }
+    } else {
+      misses++; b.classList.add('wrong', 'shake'); setTimeout(() => b.classList.remove('wrong', 'shake'), 600);
+      fb.className = 'q-feedback retry'; fb.textContent = 'Not that one. Look at the words again.';
+    }
+  });
+}
+
+const TERMS = {
+  'primary source': 'Evidence made by someone who was there, or made at the time. Letters, diaries, photos, and records are examples.',
+  'secondary source': 'Something made later by someone who was not there, using other sources. Textbooks and documentaries are examples.',
+  'eyewitness': 'A person who saw an event happen and tells about it.',
+  'bias': 'A leaning toward one side.',
+  'census': 'An official count of everyone who lives in a country.',
+  'siege': 'When an army surrounds a city and cuts it off to force it to give up.',
+  'evidence': 'Facts or objects that help show what is true.'
+};
+const EV = [
+ { id: 'abigail', ico: '✉️', title: 'Letter from Abigail Adams to John Adams, spring 1776', who: 'Abigail Adams, writing from home during the Revolution.', when: '1776, while the events were happening.', why: 'A private letter. She wanted to persuade her husband: "Remember the Ladies."', answer: 'primary',
+   hook: 'She wasn\'t writing for us. Private letters often tell truths people wouldn\'t say in public.', tip: 'She was there, writing while it happened. Which drawer is for that?' },
+ { id: 'textbook', ico: '📘', title: 'Textbook page about the Revolution, published 2024', who: 'Historians and editors. None of them was there.', when: 'About 250 years after the Revolution.', why: 'To teach students, using many other sources.', answer: 'secondary',
+   hook: 'Secondary doesn\'t mean bad. It means built from other sources.', tip: 'Made about 250 years later by people who were not there. Which drawer?' },
+ { id: 'brady', ico: '📷', title: 'Photograph of the Antietam battlefield, 1862, shown at Mathew Brady\'s gallery', who: 'Photographers connected to Brady\'s famous studio, such as Alexander Gardner.', when: '1862, days after the battle.', why: 'To show (and sell) the war to the public.', answer: 'primary',
+   hook: 'Brady\'s New York gallery showed Americans the true cost of war. Brady\'s name got the credit, but his staff took many of the photos.', tip: 'Taken at the scene, just days after. Which drawer?' },
+ { id: 'diary', ico: '📖', title: 'A Union soldier\'s diary, 1863', who: 'An ordinary soldier, writing for himself.', when: '1863, written each night.', why: 'To record his own days. It was never meant to be printed.', answer: 'primary',
+   hook: 'A diary has an audience of one. That\'s exactly why detectives love them.', tip: 'He wrote it himself as it happened. Which drawer?' },
+ { id: 'wallpaper', ico: '📰', title: 'Newspaper printed on wallpaper, Vicksburg, 1863', who: 'The staff of the Vicksburg newspaper. They had run out of paper.', when: 'July 1863, during the siege.', why: 'To keep printing defiant news.', answer: 'primary',
+   hook: 'When Vicksburg fell, Union soldiers found the type still set. They added their own note, saying Grant had "caught the rabbit."', tip: 'Printed in the city during the siege. Which drawer?' },
+ { id: 'painting', ico: '🖼️', title: 'Giant painting of the signing of the Constitution, painted in 1940', who: 'Howard Chandler Christy, an artist born about a century after the event.', when: '1940, 153 years later.', why: 'To celebrate the founding, for the U.S. Capitol.', answer: 'secondary',
+   hook: 'It hangs in the Capitol. The painter never saw that room. It shows how 1940 remembered 1787.', tip: 'Made 153 years later by someone who wasn\'t there. Which drawer?' },
+ { id: 'census', ico: '📄', title: 'A page from the 1860 U.S. census', who: 'U.S. government census takers.', when: '1860, as the count itself was made.', why: 'An official record for government use.', answer: 'primary',
+   hook: 'Nearly 4 million of the people counted were enslaved. Every number was a person. This data became the maps used by Union generals (see The Data Room: 1860).', tip: 'It is the original record, made at the time. Which drawer?' },
+ { id: 'doc', ico: '🎞️', title: 'A modern documentary about the Civil War', who: 'Filmmakers, long after the war.', when: 'Recent times.', why: 'To inform and entertain.', answer: 'secondary',
+   hook: 'Trick item! The film is secondary. But the old photos inside it are primary. Sources can nest.', tip: 'The filmmakers weren\'t there. The film is made from other sources. Which drawer?' }
+];
+const BONUS = [
+ { src: 'Paul Revere\'s Boston Massacre engraving', q: 'How did Patriots want people to feel?', a: 'useful', why: 'Bias IS the evidence here. The engraving shows exactly how Patriots wanted the event remembered.' },
+ { src: 'The 1940 painting of the Constitution signing', q: 'What did the signing room really look like?', a: 'not', why: 'It was painted 153 years later by someone who was not there. A drawing or description from 1787 would be better. (For "How did 1940 remember the founding?" the painting is excellent.)' },
+ { src: 'The Union soldier\'s diary', q: 'How many soldiers fought at Gettysburg?', a: 'not', why: 'One man cannot count a whole army. (For "What did soldiers eat?" the diary is gold.)' }
+];
+const LINKS = [
+  { a: 'brady', b: 'doc', text: 'Sources can nest: the documentary (secondary) uses old photographs like Brady\'s (primary).' },
+  { a: 'diary', b: 'wallpaper', text: 'Made by people living through it: a soldier\'s diary and a wallpaper newspaper were both made at the time, by people who were there.' },
+  { a: 'textbook', b: 'painting', text: 'Made long afterward: both explain or remember the founding, but neither was there.' }
+];
+const QZ = [
+  { prompt: 'A general\'s battle report, written the night of the battle.', options: ['Primary source', 'Secondary source'], answerIndex: 0, why: 'It was written by someone who was there, at the time.' },
+  { prompt: 'A biography of Frederick Douglass written in 2015.', options: ['Primary source', 'Secondary source'], answerIndex: 1, why: 'The author wasn\'t there. It is built from other sources.' },
+  { prompt: 'A photograph of a street scene taken in 1865.', options: ['Primary source', 'Secondary source'], answerIndex: 0, why: 'Taken at the time, by someone at the scene.' },
+  { prompt: 'An encyclopedia article about the Civil War.', options: ['Primary source', 'Secondary source'], answerIndex: 1, why: 'It summarizes what other sources say.' },
+  { prompt: 'A letter a formerly enslaved man wrote in 1866 asking the Freedmen\'s Bureau for help.', options: ['Primary source', 'Secondary source'], answerIndex: 0, why: 'He was there, writing in the moment about his own life.' },
+  { prompt: 'A person who saw an event happen and tells about it is called an ___.', options: ['eyewitness', 'bias', 'secondary source'], answerIndex: 0, why: 'An eyewitness was there. Their account is a primary source.' },
+  { prompt: 'When a writer leans toward one side, that is called ___.', options: ['bias', 'evidence', 'eyewitness'], answerIndex: 0, why: 'Bias is a leaning toward one side. A biased source can still be useful evidence for the right question.' }
+];
+
+let sel = null, S = {};
+EV.forEach((e) => S[e.id] = { r: 0, miss: 0, filed: false });
+function itemsGrid() {
+  $('items').innerHTML = '';
+  EV.forEach((e, i) => {
+    const b = el('button', { type: 'button', class: 'ev' + (sel === e.id ? ' sel' : '') + (S[e.id].filed ? ' filed' : '') }); b.dataset.id = e.id;
+    b.innerHTML = '<span class="ico" aria-hidden="true">' + e.ico + '</span><b>' + (i + 1) + '. ' + esc(e.title) + '</b>' + (S[e.id].filed ? '<span class="tagline">FILED: ' + e.answer.toUpperCase() + '</span>' : '');
+    b.addEventListener('click', () => pick(e.id)); $('items').appendChild(b);
+  });
+}
+function pick(id) { sel = id; itemsGrid(); detail(); }
+function detail(msg) {
+  const e = EV.find((x) => x.id === sel); const st = S[sel];
+  if (!e) { $('detail').innerHTML = '<h2>Your desk</h2><p style="font-size:17.5px">Tap any piece of evidence to examine it. On a computer, you can also drag the magnifier onto a card.</p>'; setDrawers(); return; }
+  const Q = [['WHO made it?', e.who], ['WHEN?', e.when], ['WHY?', e.why]];
+  let h = '<h2>' + esc(e.ico + ' ' + e.title) + '</h2><div class="q3">' + Q.map((q, i) => '<div><span class="lab">' + q[0] + '</span>' + (st.r > i ? '<div class="val">' + esc(q[1]) + '</div>' : '<button type="button" class="rev" data-i="' + i + '"' + (i > st.r ? ' disabled' : '') + '>🔍 Reveal</button>') + '</div>').join('') + '</div>';
+  if (st.filed) h += '<div class="coach ok"><span class="seal">EVIDENCE: ' + e.answer.toUpperCase() + '</span>' + termify(e.hook) + '</div>';
+  else h += '<p class="note-small" style="font-size:15px;color:var(--slate)">' + (st.r === 0 ? 'The drawers stay locked until you reveal who made it. Always ask that first.' : 'Now choose a drawer below.') + '</p>';
+  if (msg) h += msg;
+  $('detail').innerHTML = h;
+  $('detail').querySelectorAll('.rev').forEach((b) => b.addEventListener('click', () => reveal(e.id)));
+  setDrawers();
+}
+function reveal(id) { const st = S[id]; if (st.r < 3) st.r++; if (sel !== id) { sel = id; itemsGrid(); } detail(); }
+function setDrawers() { const ok = sel && S[sel].r >= 1 && !S[sel].filed; $('dP').disabled = !ok; $('dS').disabled = !ok; }
+function file(kind) {
+  const e = EV.find((x) => x.id === sel), st = S[sel]; if (!e || st.filed) return;
+  if (kind === e.answer) { st.filed = true; if (st.r < 3) st.r = 3; count(); itemsGrid(); detail(); if (EV.every((x) => S[x.id].filed)) finished(); }
+  else {
+    st.miss++;
+    if (st.miss >= 2) { st.filed = true; st.r = 3; count(); itemsGrid(); detail('<div class="coach no"><b>Second miss.</b> Here is the reasoning: ' + esc(e.tip.replace(/ Which drawer\?$/, '')) + ' So this is a <b>' + e.answer + '</b> source. It has been filed for you.</div>'); if (EV.every((x) => S[x.id].filed)) finished(); }
+    else { detail('<div class="coach no jam"><b>Thunk. The drawer jams.</b> ' + esc(e.tip) + '</div>'); }
+  }
+}
+function count() { const n = EV.filter((x) => S[x.id].filed).length; $('cnt').textContent = n; $('cnt2').textContent = n; }
+function finished() {
+  let svg = '<svg viewBox="0 0 640 240" role="img" aria-label="Case board with three red strings linking related evidence.">';
+  const pos = {}; EV.forEach((e, i) => { pos[e.id] = [50 + (i % 4) * 180, i < 4 ? 50 : 190]; });
+  LINKS.forEach((l) => { const a = pos[l.a], b = pos[l.b]; svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#B23A48" stroke-width="3" stroke-dasharray="6 4"/>'; });
+  EV.forEach((e, i) => { const p = pos[e.id]; svg += '<g><circle cx="' + p[0] + '" cy="' + p[1] + '" r="30" fill="#fff" stroke="#1B2A4A" stroke-width="3"/><text x="' + p[0] + '" y="' + (p[1] + 9) + '" text-anchor="middle" font-size="26">' + e.ico + '</text><text x="' + p[0] + '" y="' + (p[1] + 48) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#1B2A4A" font-family="Segoe UI,Verdana,sans-serif">#' + (i + 1) + ' ' + e.answer.toUpperCase() + '</text></g>'; });
+  svg += '</svg>';
+  $('after').innerHTML = '<div class="board"><h2>🔴 The case board: all eight filed!</h2>' + svg + '<ul class="strings">' + LINKS.map((l) => '<li>' + esc(l.text) + '</li>').join('') + '</ul><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" id="bonusBtn" type="button">Open the Bonus Drawer</button><button class="btn secondary" id="quizBtn" type="button">Case Closed: final check</button></div></div>';
+  $('bonusBtn').addEventListener('click', bonus); $('quizBtn').addEventListener('click', () => { runQuiz($('quizRoot'), QZ, { keepOrder: true, doneTitle: 'Case closed!' }); openOverlay('quizOverlay'); });
+  $('after').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+function bonus() {
+  $('bBody').innerHTML = BONUS.map((c, i) => '<div class="case"><div class="src">Source: ' + esc(c.src) + '</div><div class="qq">Question: ' + esc(c.q) + '</div><div class="stamp-row"><button type="button" data-i="' + i + '" data-v="useful">✔ USEFUL</button><button type="button" data-i="' + i + '" data-v="not">✖ NOT MY BEST EVIDENCE</button></div><div class="fb" id="bf' + i + '" role="status"></div></div>').join('');
+  $('bBody').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const c = BONUS[+b.dataset.i]; const ok = b.dataset.v === c.a; const f = $('bf' + b.dataset.i); f.className = 'coach ' + (ok ? 'ok' : 'no'); f.innerHTML = (ok ? '<b>Yes.</b> ' : '<b>Think again.</b> ') + esc(c.why); }));
+  openOverlay('bonusOverlay');
+}
+/* magnifier drag */
+(function () {
+  const lens = $('lens'); let ghost = null, over = null;
+  const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest('.ev'); };
+  const move = (e) => { if (!ghost) return; ghost.style.left = (e.clientX - 18) + 'px'; ghost.style.top = (e.clientY - 24) + 'px'; const c = at(e.clientX, e.clientY); if (over && over !== c) over.classList.remove('drop'); over = c; if (c) c.classList.add('drop'); };
+  lens.addEventListener('pointerdown', (e) => { e.preventDefault(); lens.setPointerCapture(e.pointerId); ghost = el('div', { class: 'ghost' }); ghost.textContent = '🔍'; document.body.appendChild(ghost); move(e); });
+  lens.addEventListener('pointermove', move);
+  lens.addEventListener('pointerup', (e) => { if (!ghost) return; ghost.remove(); ghost = null; const c = at(e.clientX, e.clientY); if (over) over.classList.remove('drop'); if (c) { const id = c.dataset.id; reveal(id); } });
+  lens.addEventListener('pointercancel', () => { if (ghost) { ghost.remove(); ghost = null; } });
+})();
+$('dP').addEventListener('click', () => file('primary')); $('dS').addEventListener('click', () => file('secondary'));
+$('startBtn').addEventListener('click', () => { $('screen-title').classList.remove('active'); $('screen-main').classList.add('active'); window.scrollTo(0, 0); });
+['bonusOverlay', 'quizOverlay'].forEach(wireOverlay);
+itemsGrid(); detail();
+</script>
+</body>
+</html>
